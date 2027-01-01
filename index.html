@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f4f1ea">
+  <meta name="description" content="Tile 2048 — classic 4x4 power-of-two sliding puzzle with undo, endless mode, 3 retro themes, and 8-bit chiptune.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Tile 2048">
+  <meta property="og:description" content="Slide matching tiles to merge 2, 4, 8 all the way to 2048 and beyond. Zero ads, 100% offline.">
+  <title>Tile 2048</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./engine.js"></script>
+  <script defer src="./audio.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body data-theme="geo">
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <strong data-text="appTitle">Tile 2048</strong>
+        <span class="meta-line" dir="ltr"><small id="version"></small> · by TaiOne</span>
+      </div>
+      <div class="top-actions">
+        <button id="themeToggle" type="button" class="pill-btn" aria-label="Switch visual theme">GEO</button>
+        <button id="muteBtn" type="button" class="icon-btn" aria-label="Toggle sound" aria-pressed="false">
+          <svg id="iconSoundOn" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg id="iconSoundOff" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+        <button id="fullscreenBtn" type="button" class="icon-btn" aria-label="Fullscreen" title="Fullscreen (F)">⛶</button>
+        <button id="help" type="button" class="icon-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="stage-col" aria-label="2048 sliding puzzle board">
+        <button id="fsExitBtn" type="button" class="fs-exit-btn" hidden>✕</button>
+        <div class="mobile-hud" aria-live="off">
+          <div class="mh-item">
+            <span class="mh-label" data-text="score">Score</span>
+            <output id="mScoreVal" class="num" dir="ltr">0</output>
+          </div>
+          <div class="mh-item">
+            <span class="mh-label" data-text="best">Best</span>
+            <output id="mBestVal" class="num" dir="ltr">0</output>
+          </div>
+          <div class="mh-item">
+            <span class="mh-label" data-text="maxTile">Max</span>
+            <output id="mMaxVal" class="num" dir="ltr">2</output>
+          </div>
+        </div>
+
+        <div class="stage-wrap">
+          <canvas id="board" width="420" height="420" role="img" aria-label="4 by 4 2048 puzzle grid"></canvas>
+        </div>
+      </section>
+
+      <aside class="side-panel" aria-label="Score and controls">
+        <div class="card telemetry-card">
+          <div class="stat-grid">
+            <div class="stat-cell">
+              <span class="stat-label" data-text="score">Score</span>
+              <output id="scoreVal" class="stat-num num" dir="ltr">0</output>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label" data-text="best">Best</span>
+              <output id="bestVal" class="stat-num num" dir="ltr">0</output>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label" data-text="maxTile">Max</span>
+              <output id="maxVal" class="stat-num num" dir="ltr">2</output>
+            </div>
+            <div class="stat-cell">
+              <span class="stat-label" data-text="moves">Moves</span>
+              <output id="movesVal" class="stat-num num" dir="ltr">0</output>
+            </div>
+          </div>
+        </div>
+
+        <div class="card action-card">
+          <button id="undoBtn" type="button" class="secondary-btn" data-text="undo">Undo</button>
+          <button id="resetBtn" type="button" class="secondary-btn" data-text="newGame">New Game</button>
+          <button id="share" type="button" class="share-btn span-2" data-text="shareChallenge">Share</button>
+        </div>
+
+        <div class="card info-card">
+          <p class="desk-keys" data-text="deskKeys">Swipe or Arrow Keys / WASD to Slide · Z Undo</p>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div id="resultOverlay" class="stage-overlay" hidden>
+    <div class="overlay-card">
+      <h2 class="overlay-title" id="resultTitle" data-text="youWin">2048 Reached!</h2>
+      <p class="overlay-sub"><span data-text="score">Score</span>: <strong id="finalScoreVal" class="num" dir="ltr">0</strong> · <span data-text="maxTile">Max</span>: <strong id="finalMaxVal" class="num" dir="ltr">2048</strong></p>
+      <div class="overlay-actions">
+        <button id="continueBtn" type="button" class="primary-btn" data-text="keepPlaying">Keep Going</button>
+        <button id="playAgainBtn" type="button" class="secondary-btn" data-text="playAgain">New Game</button>
+      </div>
+    </div>
+  </div>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <div class="lang-row">
+      <label for="language" data-text="language">Language</label>
+      <select id="language" aria-label="Language"></select>
+    </div>
+    <div class="how-to">
+      <h3 data-text="howToTitle">How to play</h3>
+      <ul>
+        <li data-text="ruleSlide">Swipe or use Arrow keys / WASD to slide all tiles on the 4×4 board.</li>
+        <li data-text="ruleMerge">When two tiles with the same number collide, they merge into double their value (2 → 4 → 8 → … → 2048).</li>
+        <li data-text="ruleUndo">Use Undo to step back a mistake, and keep playing in Endless Mode even after hitting 2048.</li>
+      </ul>
+    </div>
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="tile-2048.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=tile-2048&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+</body>
+</html>
